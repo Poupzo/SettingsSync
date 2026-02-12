@@ -24,6 +24,7 @@ local function SaveChat()
 		end
 
 		if name ~= nil then
+			local frame = _G["ChatFrame" .. i]
 			local groups = { GetChatWindowMessages(i) }
 			local rawChannels = { GetChatWindowChannels(i) }
 			local channels = {}
@@ -39,6 +40,16 @@ local function SaveChat()
 				end
 			end
 
+			-- Save size and position for the window
+			local point, relativeTo, relativePoint, xOffset, yOffset = nil, nil, nil, nil, nil
+			local width, height = nil, nil
+			
+			if frame then
+				point, relativeTo, relativePoint, xOffset, yOffset = frame:GetPoint(1)
+				width = frame:GetWidth()
+				height = frame:GetHeight()
+			end
+
 			chat.windows[i] = {
 				name = name or "",
 				fontSize = size,
@@ -52,6 +63,13 @@ local function SaveChat()
 				isUninteractable = isUninteractable,
 				groups = groups,
 				channels = channels,
+				point = point,
+				relativeTo = relativeTo and relativeTo:GetName() or nil,
+				relativePoint = relativePoint,
+				xOffset = xOffset,
+				yOffset = yOffset,
+				width = width,
+				height = height,
 			}
 		end
 	end
@@ -102,6 +120,15 @@ local function ApplyChat(chat)
 				FCF_SetUninteractable(frame, window.isUninteractable)
 			end
 
+			-- Visibility
+			if window.isShown ~= nil and frame then
+				if window.isShown then
+					frame:Show()
+				else
+					frame:Hide()
+				end
+			end
+
 			-- Color
 			if frame and window.r and window.g and window.b and window.a then
 				FCF_SetWindowColor(frame, window.r, window.g, window.b)
@@ -114,6 +141,23 @@ local function ApplyChat(chat)
 				if window.fontFlags then
 					local fontPath = frame:GetFont()
 					frame:SetFont(fontPath, window.fontSize, window.fontFlags)
+				end
+			end
+
+			-- Size and position
+			if frame and window.point and window.xOffset and window.yOffset then
+				frame:ClearAllPoints()
+				local relativeFrame = window.relativeTo and _G[window.relativeTo] or UIParent
+				frame:SetPoint(
+					window.point,
+					relativeFrame,
+					window.relativePoint or window.point,
+					window.xOffset,
+					window.yOffset
+				)
+				
+				if window.width and window.height then
+					frame:SetSize(window.width, window.height)
 				end
 			end
 
